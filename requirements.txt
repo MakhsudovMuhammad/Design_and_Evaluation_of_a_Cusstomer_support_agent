@@ -1,0 +1,14 @@
+# Additional dependencies — install into the tau2-bench venv:
+#   /path/to/tau3-bench/.venv/bin/pip install -r requirements.txt
+#
+# Note: anthropic and litellm are provided by tau2-bench's venv already.
+# Only install the packages listed below.
+chromadb>=0.5.0
+sentence-transformers>=3.0.0
+pytest>=8.0.0
+pytest-asyncio>=0.23.0
+pandas>=2.2.0
+matplotlib>=3.9.0
+seaborn>=0.13.0
+scipy>=1.13.0
+python-dotenv>=1.0.0
