@@ -1,30 +1,30 @@
+import math
 from typing import List
 import numpy as np
 
 
 def pass_k(trial_rewards: List[List[float]], k: int) -> float:
     """
-    pass^k metric from the tau-bench paper.
+    pass^k metric (Chen et al., 2021): the probability that at least one of k
+    independent trials of a task succeeds, averaged over tasks.
+
     trial_rewards[i][j] = reward for task i on trial j.
 
-    pass^1 = mean of per-task means (consistent with paper for unbalanced trial counts).
-    pass^k (k>1) = fraction of tasks where ALL first k trials have reward >= 1.0.
+    For a task with n trials of which c succeed (reward >= 1.0), the unbiased
+    per-task estimate is  1 - C(n - c, k) / C(n, k).  pass^1 reduces to the
+    mean reward. Tasks with fewer than k trials are undefined and skipped; if
+    no task has >= k trials the metric is NaN (e.g. pass^3 with only 2 trials).
     """
-    if not trial_rewards:
-        return 0.0
-
-    if k == 1:
-        per_task = [float(np.mean(task)) for task in trial_rewards if task]
-        return float(np.mean(per_task)) if per_task else 0.0
-
-    n_tasks = len(trial_rewards)
-    tasks_with_k = [t for t in trial_rewards if len(t) >= k]
-    if not tasks_with_k:
-        import warnings
-        warnings.warn(f"pass_k: no task has >= {k} trials; returning 0.0", stacklevel=2)
-        return 0.0
-    consistent = sum(1 for task in tasks_with_k if all(r >= 1.0 for r in task[:k]))
-    return consistent / n_tasks
+    per_task = []
+    for task in trial_rewards:
+        n = len(task)
+        if n < k:
+            continue
+        c = sum(1 for r in task if r >= 1.0)
+        per_task.append(1.0 - math.comb(n - c, k) / math.comb(n, k))
+    if not per_task:
+        return float("nan")
+    return float(np.mean(per_task))
 
 
 def mean_reward(trial_rewards: List[List[float]]) -> float:

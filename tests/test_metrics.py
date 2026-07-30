@@ -1,3 +1,5 @@
+import math
+
 import pytest
 from evaluation.metrics import pass_k, mean_reward, compliance_rate
 
@@ -19,10 +21,11 @@ def test_pass_k_partial():
 
 
 def test_pass_k_inconsistent():
-    # pass^1 = mean reward; pass^2 = fraction of tasks consistent across 2 trials
+    # pass^1 = mean reward; pass^2 = P(at least one of the 2 trials succeeds).
+    # With one success in two trials, at least one of two always succeeds.
     trial_rewards = [[1.0, 0.0]]
     assert pass_k(trial_rewards, k=1) == pytest.approx(0.5)
-    assert pass_k(trial_rewards, k=2) == pytest.approx(0.0)
+    assert pass_k(trial_rewards, k=2) == pytest.approx(1.0)
 
 
 def test_mean_reward():
@@ -41,8 +44,8 @@ def test_compliance_rate_half_violations():
 
 
 def test_pass_k_empty_input():
-    assert pass_k([], k=1) == pytest.approx(0.0)
-    assert pass_k([], k=3) == pytest.approx(0.0)
+    assert math.isnan(pass_k([], k=1))
+    assert math.isnan(pass_k([], k=3))
 
 
 def test_mean_reward_empty():
@@ -54,11 +57,5 @@ def test_compliance_rate_empty():
 
 
 def test_pass_k_k_exceeds_trials():
-    import warnings
-    # k=5 but only 2 trials — should warn and return 0.0
-    with warnings.catch_warnings(record=True) as w:
-        warnings.simplefilter("always")
-        result = pass_k([[1.0, 1.0], [1.0, 1.0]], k=5)
-    assert result == pytest.approx(0.0)
-    assert len(w) == 1
-    assert "no task has >= 5 trials" in str(w[0].message)
+    # k=5 but only 2 trials per task — pass^5 is undefined, so the metric is NaN.
+    assert math.isnan(pass_k([[1.0, 1.0], [1.0, 1.0]], k=5))
